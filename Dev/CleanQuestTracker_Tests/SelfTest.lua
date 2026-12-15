@@ -5,7 +5,7 @@
 -- offline by tests/ in CI. It needs at least two tracked quests in one zone (and a second zone for the focus checks),
 -- zones turned on, out of combat. It takes about 25 seconds.
 --
--- It changes the watch list, folds, focus mode and the finished-quest setting while it runs, and always puts back the
+-- It changes the watch list, folds, focus mode and the sorting and finished-quest settings while it runs, and always puts back the
 -- watch list (in its order), folds, focus state, settings and this character's saved quest order afterwards: also
 -- when a check errors or combat starts, and after a /reload or logout mid-run (what to put back is saved in
 -- CleanQuestTrackerTestsDB until the run finishes). It only replaces functions on Clean Quest Tracker's own table,
@@ -137,6 +137,7 @@ local function Snapshot()
 		collapsedBeforeFocus = db.collapsedBeforeFocus and Copy(db.collapsedBeforeFocus) or nil,
 		focusZone = db.focusZone,
 		completeOrder = db.completeOrder,
+		questSort = db.questSort,
 	}
 	for _, questID in ipairs(snapshot.watches) do
 		snapshot.watchTypes[questID] = C_QuestLog.GetQuestWatchType and C_QuestLog.GetQuestWatchType(questID)
@@ -147,6 +148,7 @@ end
 local function RestoreSettings(snapshot)
 	local db = Q.db
 	db.completeOrder = snapshot.completeOrder
+	db.questSort = snapshot.questSort or db.questSort -- nil in a snapshot from before the setting
 	db.focusZone = snapshot.focusZone
 	db.collapsedBeforeFocus = snapshot.collapsedBeforeFocus and Copy(snapshot.collapsedBeforeFocus) or nil
 	wipe(db.collapsed)
@@ -214,6 +216,7 @@ local function Build()
 	-- L1 your zone is drawn first
 	Add(function()
 		db.focusZone = false
+		db.questSort = "none" -- the checks expect the tracked order
 		wipe(db.collapsed)
 		T.MarkDirty(true)
 		Next()

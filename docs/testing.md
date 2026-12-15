@@ -4,7 +4,7 @@ Three layers. Each catches what the one before it can't.
 
 | Layer | What it covers | Where it runs | How long |
 |---|---|---|---|
-| 1. Offline tests (`tests/`) | Tracked order (`Rank`), finished quests' place (`SortFinished`), zone grouping and order (`Group`), the watch list to zone groups (`Collect`, with and without Show untracked quests), where you are (`T.ReadWhere`, `T.CurrentZone`, `T.OnZoneChanged`), quest titles: colour, hover colour and type letter (`T.Title`, `T.TypeLetter`), saved icon and marker styles checked against their lists and dimmed titles (`T.PoiStyle`, `T.MarkerStyle`, `T.DimTitle`), menus, the abandon question, Show on map and shift-click with the gamepad UI on and off (`F.OpenMenu`, `F.Confirm`, `T.AbandonQuest`, `T.ShowOnMap`, `T.LinkQuest`), reaching the tracker with a controller (`F.FocusTracker`, the D-pad jumps, A, Y, X and B, combat) | CI on every PR (`lua-tests`), and `python tools/prereview.py` when this machine has Lua 5.1 or `lupa` | Under a second |
+| 1. Offline tests (`tests/`) | Tracked order (`Rank`), finished quests' place and sorting by difficulty (`SortFinished`), zone grouping and order (`Group`), the watch list to zone groups (`Collect`, with and without Show untracked quests), tracking and untracking a whole zone (`T.OpenZoneMenu`, `T.ZoneQuests`), where you are (`T.ReadWhere`, `T.CurrentZone`, `T.OnZoneChanged`), quest titles: colour, hover colour and type letter (`T.Title`, `T.TypeLetter`), saved icon and marker styles checked against their lists and dimmed titles (`T.PoiStyle`, `T.MarkerStyle`, `T.DimTitle`), menus, the abandon question, Show on map and shift-click with the gamepad UI on and off (`F.OpenMenu`, `F.Confirm`, `T.AbandonQuest`, `T.ShowOnMap`, `T.LinkQuest`), reaching the tracker with a controller (`F.FocusTracker`, the D-pad jumps, A, Y, X and B, combat) | CI on every PR (`lua-tests`), and `python tools/prereview.py` when this machine has Lua 5.1 or `lupa` | Under a second |
 | 2. In-game self-test (`/cqttest`) | What needs the real client and the real list: zones as drawn, the game briefly untracking and re-tracking a quest as it completes, focus mode folding and its fade | In the game, by hand | About 25 seconds |
 | 3. Manual checklist (below) | What neither can fake: the server, real travel, combat, a party, how it looks | In the game, by hand | A few minutes |
 
@@ -68,7 +68,7 @@ Then, out of combat, with at least two tracked quests in your current zone and a
 - L6 finished quests at the bottom don't move zones
 - L7 everything is put back
 
-It changes your watch list, folds, focus mode and the finished-quest setting while it runs, and always restores them,
+It changes your watch list, folds, focus mode and the sorting and finished-quest settings while it runs, and always restores them,
 with this character's saved quest order, afterwards: also if a step errors or combat starts, and at the next login if
 a `/reload` or logout cuts the run short. Checks that need something you don't have (zones off, one zone only) are
 skipped with a note rather than failed.
@@ -92,6 +92,13 @@ Walk the lines that match the change. Note in the PR which ones you did.
       tracked, Track quest is greyed out. Clicking an untracked quest's icon to focus it shows the game's focused look.
       Fold a zone header in the quest log: check whether its untracked quests stay (the game may hide them). Turning
       the switch off removes them; /reload keeps the setting.
+- [ ] **Track or untrack a zone:** right-click a zone heading with only some of its quests tracked (Show untracked quests
+      on). Track zone tracks the rest, Untrack zone untracks them all; an entry with nothing to do isn't there. Near
+      25 tracked, Track zone takes as many as fit and says so in chat; at 25 it is greyed out. With Show untracked
+      quests off, Untrack zone takes the zone out of the list. A left-click still folds the zone.
+- [ ] **Sort by difficulty** (Quests page, Sorting): Easiest and Hardest order each zone by the title colours (Colour
+      titles by difficulty on), and the whole list with zones off; Off goes back to the tracked order. Finished quests
+      still go to the top or bottom when set to. Level up: the order follows the new colours.
 - [ ] **Quest type letters:** with a dungeon, a raid and a group (Elite) quest tracked, each shows its letter after
       the level ([60D], [60R], [60+]) in its title colour; other quests show just [60]. Turning off Show quest type
       (Quests page, greyed out while Show quest level is off) drops the letter; hovering the setting shades the titles.

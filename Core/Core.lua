@@ -23,6 +23,7 @@ Q.defaults = {
 	difficulty = true,
 	foldComplete = true,
 	completeOrder = "none", -- where finished quests sit within their zone: "none" (tracked order), "top" or "bottom"
+	questSort = "none", -- order within each zone: "none" (tracked order), "easy" (easiest first) or "hard" (hardest first)
 	showUntracked = false, -- also list quests in the log that the game isn't tracking; their quest icon turns blue
 	untrackedMarker = true, -- while showUntracked is on: also mark untracked quests by their title
 	markerStyle = "outline", -- that marker: "outline", "dot", "eye" or "dim" (see T.MARKER_STYLES)

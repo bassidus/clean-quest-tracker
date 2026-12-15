@@ -233,6 +233,54 @@ function T.ToggleZone(name)
 	end
 end
 
+-- Tracks every quest in the zone the game isn't tracking yet, as many as its limit leaves room for. The game puts a newly
+-- tracked quest at the front of its list, so they are added last first and end up in quest log order.
+function T.TrackZone(name)
+	local _, untracked = T.ZoneQuests(name)
+	local room = math.max(0, T.MAX_WATCHES - C_QuestLog.GetNumQuestWatches())
+	local adding = math.min(room, #untracked)
+	for index = adding, 1, -1 do
+		C_QuestLog.AddQuestWatch(untracked[index])
+	end
+	if adding < #untracked then
+		Q.Print(("Tracked %d of %d quests in %s. The game tracks %d quests at most."):format(adding, #untracked, name, T.MAX_WATCHES))
+	end
+end
+
+function T.UntrackZone(name)
+	for _, questID in ipairs((T.ZoneQuests(name))) do
+		C_QuestLog.RemoveQuestWatch(questID)
+	end
+end
+
+-- Right-click a zone heading: track or untrack all its quests. Each entry shows only when it has quests to change.
+function T.OpenZoneMenu(block)
+	local zone = block.qcZone
+	local tracked, untracked = T.ZoneQuests(zone)
+	Q.Frame.OpenMenu(block, function(_, root)
+		root:CreateTitle(zone)
+		if #untracked > 0 then
+			-- As in the quest menu: at the game's maximum the entry says so and is greyed out.
+			local full = C_QuestLog.GetNumQuestWatches() >= T.MAX_WATCHES
+			local label = "Track zone"
+			if full then
+				label = ("%s (%d already tracked)"):format(label, T.MAX_WATCHES)
+			end
+			local track = root:CreateButton(label, function()
+				T.TrackZone(zone)
+			end)
+			if full and track and track.SetEnabled then
+				track:SetEnabled(false)
+			end
+		end
+		if #tracked > 0 and (not (QuestUtil and QuestUtil.CanRemoveQuestWatch) or QuestUtil.CanRemoveQuestWatch()) then
+			root:CreateButton("Untrack zone", function()
+				T.UntrackZone(zone)
+			end)
+		end
+	end)
+end
+
 -- Folds every zone group except the one you're in, and keeps doing so as you travel: the list does the folding on each
 -- redraw while focus is on (Tracker.lua, M:LayoutContents). Returns whether your zone has a heading.
 function T.FocusCurrentZone()

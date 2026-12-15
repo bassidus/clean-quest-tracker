@@ -375,15 +375,43 @@ local function Collect()
 	return list
 end
 
--- Within a zone (or the whole list without zones), finished quests can sit above or below the rest. Each part keeps the
--- tracked order (see Rank).
+-- Sort by difficulty: how hard the game rates a quest for your level (0 trivial to 4 impossible, the rating behind the
+-- title colours) and its level, which orders quests with the same rating. A quest the game won't rate counts as fair.
+local FAIR = 2
+local function Difficulty(quest)
+	local rating
+	if C_PlayerInfo and C_PlayerInfo.GetContentDifficultyQuestForPlayer then
+		local ok, value = pcall(C_PlayerInfo.GetContentDifficultyQuestForPlayer, quest.id)
+		rating = ok and Q.Readable(value) and value or nil
+	end
+	local info = quest.info or {}
+	local level = Q.Readable(info.difficultyLevel) and info.difficultyLevel or info.level
+	return rating or FAIR, Q.Readable(level) and level or 0
+end
+
+-- Within a zone (or the whole list without zones), finished quests can sit above or below the rest. Each part is
+-- sorted by difficulty when that is on, and otherwise (and between equals) keeps the tracked order (see Rank).
 local function SortFinished(quests)
 	local where = Q.db.completeOrder
 	local moves = where == "top" or where == "bottom"
 	local top = where == "top"
+	local easy = Q.db.questSort == "easy"
+	local byDifficulty = easy or Q.db.questSort == "hard"
+	if byDifficulty then
+		for _, quest in ipairs(quests) do
+			quest.rating, quest.level = Difficulty(quest)
+		end
+	end
 	table.sort(quests, function(a, b)
 		if moves and a.complete ~= b.complete then
 			return a.complete == top
+		end
+		if byDifficulty then
+			if a.rating ~= b.rating then
+				return (a.rating < b.rating) == easy
+			elseif a.level ~= b.level then
+				return (a.level < b.level) == easy
+			end
 		end
 		return a.order < b.order
 	end)
@@ -427,6 +455,34 @@ local function Group(list)
 		return a.name < b.name
 	end)
 	return groups, here
+end
+
+-- The quests in the log under a zone heading, as two lists of quest IDs: those the game tracks and those it doesn't.
+-- Zones are read as Collect reads them, so a quest counts under the heading the list would show it under.
+function T.ZoneQuests(zone)
+	local zones, infos = ReadZones()
+	local tracked, untracked, seen = {}, {}, {}
+	local function InZone(questID)
+		return (zones[questID] or Q.db.zoneOf[questID] or OTHER_ZONE) == zone
+	end
+	for watchIndex = 1, C_QuestLog.GetNumQuestWatches() do
+		local questID = C_QuestLog.GetQuestIDForQuestWatchIndex(watchIndex)
+		if questID and not seen[questID] then
+			seen[questID] = true
+			local logIndex = C_QuestLog.GetLogIndexForQuestID(questID)
+			local info = logIndex and (infos[logIndex] or C_QuestLog.GetInfo(logIndex))
+			if InZone(questID) and Displayable(questID, info) then
+				tracked[#tracked + 1] = questID
+			end
+		end
+	end
+	T.EachLogQuest(function(questID)
+		if not seen[questID] and InZone(questID) then
+			seen[questID] = true
+			untracked[#untracked + 1] = questID
+		end
+	end, infos)
+	return tracked, untracked
 end
 
 -- For the regression tests only (tests/ offline, Dev/CleanQuestTracker_Tests in game): the file-local pieces they
@@ -1183,6 +1239,10 @@ end
 
 function M:OnBlockHeaderClick(block, mouseButton)
 	if block.qcZone then
+		if mouseButton == "RightButton" then
+			T.OpenZoneMenu(block)
+			return
+		end
 		-- While searching, zones with matches stay open; folding one would change nothing on screen.
 		if mouseButton == "LeftButton" and not T.SearchActive() then
 			T.ToggleZone(block.qcZone)
@@ -1209,6 +1269,11 @@ function M:OnBlockHeaderClick(block, mouseButton)
 			T.ShowOnMap(questID)
 		end
 	end
+end
+
+-- For the offline tests (see T._internal above): a click on a quest title or zone heading.
+function T._internal.ClickHeader(block, mouseButton)
+	M:OnBlockHeaderClick(block, mouseButton)
 end
 
 function M:OnBlockHeaderEnter(block)
