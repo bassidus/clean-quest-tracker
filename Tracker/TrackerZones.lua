@@ -233,30 +233,56 @@ function T.ToggleZone(name)
 	end
 end
 
--- Tracks every quest in the zone the game isn't tracking yet, as many as its limit leaves room for. The game puts a newly
--- tracked quest at the front of its list, so they are added last first and end up in quest log order.
+-- WoW puts new watches first. Take the first quests that fit and add them backwards for quest log order.
+-- Both watch APIs return whether the quest changed. Report that count when only part of the zone changed.
 function T.TrackZone(name)
 	local _, untracked = T.ZoneQuests(name)
-	local room = math.max(0, T.MAX_WATCHES - C_QuestLog.GetNumQuestWatches())
-	local adding = math.min(room, #untracked)
-	for index = adding, 1, -1 do
-		C_QuestLog.AddQuestWatch(untracked[index])
+	local room = T.MAX_WATCHES - C_QuestLog.GetNumQuestWatches()
+	local added = 0
+	for index = math.min(room, #untracked), 1, -1 do
+		if C_QuestLog.AddQuestWatch(untracked[index]) then
+			added = added + 1
+		end
 	end
-	if adding < #untracked then
-		Q.Print(("Tracked %d of %d quests in %s. The game tracks %d quests at most."):format(adding, #untracked, name, T.MAX_WATCHES))
+	if added < #untracked then
+		local message = ("Tracked %d of %d quests in %s."):format(added, #untracked, name)
+		if C_QuestLog.GetNumQuestWatches() >= T.MAX_WATCHES then
+			message = message .. (" The game tracks %d quests at most."):format(T.MAX_WATCHES)
+		end
+		Q.Print(message)
 	end
+	return added
+end
+
+local function CanUntrack()
+	return not (QuestUtil and QuestUtil.CanRemoveQuestWatch) or QuestUtil.CanRemoveQuestWatch()
 end
 
 function T.UntrackZone(name)
-	for _, questID in ipairs((T.ZoneQuests(name))) do
-		C_QuestLog.RemoveQuestWatch(questID)
+	if not CanUntrack() then
+		return 0
 	end
+	local tracked = T.ZoneQuests(name)
+	local removed = 0
+	for _, questID in ipairs(tracked) do
+		if C_QuestLog.RemoveQuestWatch(questID) then
+			removed = removed + 1
+		end
+	end
+	if removed < #tracked then
+		Q.Print(("Untracked %d of %d quests in %s."):format(removed, #tracked, name))
+	end
+	return removed
 end
 
 -- Right-click a zone heading: track or untrack all its quests. Each entry shows only when it has quests to change.
 function T.OpenZoneMenu(block)
 	local zone = block.qcZone
 	local tracked, untracked = T.ZoneQuests(zone)
+	local untrack = #tracked > 0 and CanUntrack()
+	if #untracked == 0 and not untrack then
+		return
+	end
 	Q.Frame.OpenMenu(block, function(_, root)
 		root:CreateTitle(zone)
 		if #untracked > 0 then
@@ -273,7 +299,7 @@ function T.OpenZoneMenu(block)
 				track:SetEnabled(false)
 			end
 		end
-		if #tracked > 0 and (not (QuestUtil and QuestUtil.CanRemoveQuestWatch) or QuestUtil.CanRemoveQuestWatch()) then
+		if untrack then
 			root:CreateButton("Untrack zone", function()
 				T.UntrackZone(zone)
 			end)

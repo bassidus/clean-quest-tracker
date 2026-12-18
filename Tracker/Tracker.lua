@@ -457,29 +457,16 @@ local function Group(list)
 	return groups, here
 end
 
--- The quests in the log under a zone heading, as two lists of quest IDs: those the game tracks and those it doesn't.
--- Zones are read as Collect reads them, so a quest counts under the heading the list would show it under.
+-- Bulk actions only touch visible log entries, even if a hidden quest is already watched. Use the same zone fallback
+-- as Collect and keep the log order for new watches.
 function T.ZoneQuests(zone)
 	local zones, infos = ReadZones()
 	local tracked, untracked, seen = {}, {}, {}
-	local function InZone(questID)
-		return (zones[questID] or Q.db.zoneOf[questID] or OTHER_ZONE) == zone
-	end
-	for watchIndex = 1, C_QuestLog.GetNumQuestWatches() do
-		local questID = C_QuestLog.GetQuestIDForQuestWatchIndex(watchIndex)
-		if questID and not seen[questID] then
-			seen[questID] = true
-			local logIndex = C_QuestLog.GetLogIndexForQuestID(questID)
-			local info = logIndex and (infos[logIndex] or C_QuestLog.GetInfo(logIndex))
-			if InZone(questID) and Displayable(questID, info) then
-				tracked[#tracked + 1] = questID
-			end
-		end
-	end
 	T.EachLogQuest(function(questID)
-		if not seen[questID] and InZone(questID) then
+		if not seen[questID] and (zones[questID] or Q.db.zoneOf[questID] or OTHER_ZONE) == zone then
 			seen[questID] = true
-			untracked[#untracked + 1] = questID
+			local list = C_QuestLog.GetQuestWatchType(questID) ~= nil and tracked or untracked
+			list[#list + 1] = questID
 		end
 	end, infos)
 	return tracked, untracked

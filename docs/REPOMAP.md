@@ -28,26 +28,26 @@ Party badge: how many other members of your party have each quest, who they are,
 - **Tooltip** L440: RecolorNames L446, Listed L470, ObjectiveNames L493, AddMemberProgress L512, CanShare L551, ShowTooltip L555
 - **Badge** L596: OnClick L599, Build L613, Paint L634, Create L716, P.CreatePreview L733, preview:ShowStyle L736, P.Attach L742, P.Detach L760, HookQuestie L779, Changed L785
 
-## Tracker/Tracker.lua (1817 lines)
+## Tracker/Tracker.lua (1804 lines)
 
 The quest list: Clean Quest Tracker's own objective tracker module, built from Blizzard's module and block templates. The module is a private instance. Its methods are overridden on this instance only; Blizzard's QuestObjectiveTracker and...
 
 - **(top)** L1: T.PoiShown L43, T.FocusModeOn L48, T.ToggleFocusMode L53, T.SetShowUntracked L60, T.PoiSize L69, T.PoiRoom L75, T.PoiMinRow L87
 - **Small helpers** L98: Hex L102, Lighten L112, Darken L120, T.DimTitle L126, T.LinkQuest L132, T.ShareQuest L157, T.ShowOnMap L169
-- **Watched quests (and, with Show untracked quests on, the rest of the log), grouped by quest-log zone** L181: ReadZones L186, Displayable L202, T.EachLogQuest L219, Ranks L241, Rank L252, Collect L330, Add L334, Difficulty L381, SortFinished L394, Group L420, T.ZoneQuests L462, InZone L465
-- **The untracked marker (Show untracked quests). Its colour is the Colours page's Untracked marker; its style a setting.** L501: T.MarkerStyle L517, Chip L544, ColourChip L591, MarkerDot L607, MarkerEye L619, MarkerRoom L644, HideMarkers L656, PixelsPerUnit L665, SnapToPixels L671, DrawChip L684, PlaceChip L715, PlaceMarker L740, T.TypeLetter L782, T.Title L818
-- **Lines and progress bars** L847: AddLine L853, MarkBarsUnused L860, HideUnusedBars L866, AddBar L876
-- **Quest menu (right-click), matching Blizzard's entries, and abandoning** L898: StockAbandonShown L905, Abandonable L913, WithSelected L921, AbandonItems L932, AllNamed L957, StageAbandon L970, AbandonText L982, T.AbandonQuest L994, Wait L1047, OpenQuestMenu L1063
-- **Module overrides (this instance only)** L1128: M:InitModule L1133, M:CanUpdate L1138, M:GetContextMenuParent L1142, M:AcquireFrame L1147, M:FreeBlock L1156, M:FreeUnusedTimerBars L1164, M:FreeUnusedProgressBars L1173, M:FreeUnusedRightEdgeFrames L1185, M:BeginLayout L1197, M:OnEvent L1221, M:OnBlockHeaderClick L1240, T._internal.ClickHeader L1275, M:OnBlockHeaderEnter L1279, M:OnBlockHeaderLeave L1306, M:OnFreeBlock L1317, M:QCObjectives L1342, M:QCQuest L1424, M:LayoutContents L1558
-- **Public** L1631: T.QuestOffset L1637, T.IsDirty L1645, T.MarkDirty L1650, T.Update L1661, T.Rebuild L1704, T.OnCombatEnded L1719, WantNativeHidden L1732, T.ApplyNativeVisibility L1736, T.Create L1769, container:IsCollapsed L1773, container:ForceExpand L1776, container:MarkDirty L1781
+- **Watched quests (and, with Show untracked quests on, the rest of the log), grouped by quest-log zone** L181: ReadZones L186, Displayable L202, T.EachLogQuest L219, Ranks L241, Rank L252, Collect L330, Add L334, Difficulty L381, SortFinished L394, Group L420, T.ZoneQuests L462
+- **The untracked marker (Show untracked quests). Its colour is the Colours page's Untracked marker; its style a setting.** L488: T.MarkerStyle L504, Chip L531, ColourChip L578, MarkerDot L594, MarkerEye L606, MarkerRoom L631, HideMarkers L643, PixelsPerUnit L652, SnapToPixels L658, DrawChip L671, PlaceChip L702, PlaceMarker L727, T.TypeLetter L769, T.Title L805
+- **Lines and progress bars** L834: AddLine L840, MarkBarsUnused L847, HideUnusedBars L853, AddBar L863
+- **Quest menu (right-click), matching Blizzard's entries, and abandoning** L885: StockAbandonShown L892, Abandonable L900, WithSelected L908, AbandonItems L919, AllNamed L944, StageAbandon L957, AbandonText L969, T.AbandonQuest L981, Wait L1034, OpenQuestMenu L1050
+- **Module overrides (this instance only)** L1115: M:InitModule L1120, M:CanUpdate L1125, M:GetContextMenuParent L1129, M:AcquireFrame L1134, M:FreeBlock L1143, M:FreeUnusedTimerBars L1151, M:FreeUnusedProgressBars L1160, M:FreeUnusedRightEdgeFrames L1172, M:BeginLayout L1184, M:OnEvent L1208, M:OnBlockHeaderClick L1227, T._internal.ClickHeader L1262, M:OnBlockHeaderEnter L1266, M:OnBlockHeaderLeave L1293, M:OnFreeBlock L1304, M:QCObjectives L1329, M:QCQuest L1411, M:LayoutContents L1545
+- **Public** L1618: T.QuestOffset L1624, T.IsDirty L1632, T.MarkDirty L1637, T.Update L1648, T.Rebuild L1691, T.OnCombatEnded L1706, WantNativeHidden L1719, T.ApplyNativeVisibility L1723, T.Create L1756, container:IsCollapsed L1760, container:ForceExpand L1763, container:MarkDirty L1768
 
-## Tracker/TrackerZones.lua (376 lines)
+## Tracker/TrackerZones.lua (402 lines)
 
 zone heading rows (arrow, name, quest count and the line under it), which zone you're in, and the zone tools: folding a zone, focus on the current zone, and expand or collapse all. The list (Tracker.lua) lays out a heading row for each zone with...
 
 - **Zone heading rows** L15: SetChevron L21, ZoneParts L35, T.PaintZone L66, T.StyleZone L86
 - **Where you are** L123: Name L131, ZoneMapName L138, T.ReadWhere L165, T.CurrentZone L186
-- **Zone tools: fold one zone, focus the current zone, expand or collapse all** L200: TurnZoneArrow L203, T.ToggleZone L216, Apply L222, T.TrackZone L238, T.UntrackZone L250, T.OpenZoneMenu L257, T.FocusCurrentZone L286, T.ToggleFocus L293, T.AllExpanded L328, T.ToggleAll L338, T.OnZoneChanged L366
+- **Zone tools: fold one zone, focus the current zone, expand or collapse all** L200: TurnZoneArrow L203, T.ToggleZone L216, Apply L222, T.TrackZone L238, CanUntrack L257, T.UntrackZone L261, T.OpenZoneMenu L279, T.FocusCurrentZone L312, T.ToggleFocus L319, T.AllExpanded L354, T.ToggleAll L364, T.OnZoneChanged L392
 
 ## Tracker/TrackerPools.lua (162 lines)
 
